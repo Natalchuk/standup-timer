@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Стендап-таймер — інструмент для щоденних командних стендапів: випадковий порядок виступів, таймер зворотного відліку, парковка тем в офлайн та підсумки зустрічі." />
+  <meta name="theme-color" content="#2563EB" />
+  <title>Стендап-таймер — Короткі та чесні дейлі</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%232563EB'/%3E%3Ccircle cx='18' cy='19' r='9.5' fill='none' stroke='%23FFFFFF' stroke-width='2.6'/%3E%3Cpath d='M18 14v5l3.5 2.5' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.5 6.5h7' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+            <rect width="36" height="36" rx="10" fill="currentColor" />
+            <circle cx="18" cy="19.5" r="9.25" stroke="#FFFFFF" stroke-width="2.5" />
+            <path d="M18 14.5V19.5L21.5 22" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M14.5 7H21.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Стендап-таймер</h1>
+          <p class="brand-subtitle">Короткі дейлі без затягувань</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="sound-toggle"
+          class="icon-btn"
+          aria-pressed="true"
+          aria-label="Вимкнути звуковий сигнал"
+          title="Звуковий сигнал"
+        >
+          <svg class="icon icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span class="icon-btn-label" id="sound-label">Звук</span>
+        </button>
+
+        <button
+          type="button"
+          id="theme-toggle"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Увімкнути темну тему"
+          title="Перемкнути тему"
+        >
+          <svg class="icon icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span class="icon-btn-label" id="theme-label">Тема</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-grid" id="main-workspace">
+      <!-- Left / Top Column: Active Timer or Summary Screen -->
+      <section class="stage-column" aria-label="Таймер стендапу">
+        <!-- Timer Card -->
+        <div class="card timer-card" id="timer-card" data-status="idle">
+          <!-- Top meta bar -->
+          <div class="timer-meta">
+            <div class="status-pill" id="status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="status-text">Готовий до старту</span>
+            </div>
+
+            <div class="duration-control" role="group" aria-label="Ліміт часу на учасника">
+              <button type="button" class="duration-btn" data-minutes="1" aria-pressed="false">1 хв</button>
+              <button type="button" class="duration-btn is-active" data-minutes="2" aria-pressed="true">2 хв</button>
+              <button type="button" class="duration-btn" data-minutes="3" aria-pressed="false">3 хв</button>
+            </div>
+          </div>
+
+          <!-- Speaker banner -->
+          <div class="speaker-banner" id="speaker-banner">
+            <span class="speaker-kicker" id="speaker-kicker">Поточний спікер</span>
+            <h2 class="speaker-name" id="speaker-name">Додайте учасників команди</h2>
+            <p class="speaker-progress" id="speaker-progress">Щоб почати стендап, додайте хоча б одного учасника праворуч або нижче.</p>
+          </div>
+
+          <!-- Circular Timer Ring -->
+          <div class="timer-visual" id="timer-visual">
+            <svg class="timer-ring" viewBox="0 0 240 240" aria-hidden="true">
+              <circle class="timer-ring-track" cx="120" cy="120" r="104" />
+              <circle class="timer-ring-progress" id="timer-ring-progress" cx="120" cy="120" r="104" />
+            </svg>
+
+            <div class="timer-readout">
+              <div class="timer-digits" id="timer-digits" aria-live="off">02:00</div>
+              <div class="timer-sublabel" id="timer-sublabel">ліміт на виступ</div>
+            </div>
+          </div>
+
+          <!-- Overtime / Warning Banner -->
+          <div class="alert-banner" id="alert-banner" role="status" aria-live="polite" hidden>
+            <svg class="alert-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span id="alert-text">Час вийшов — давайте перенесемо деталі в офлайн</span>
+          </div>
+
+          <!-- Primary Controls -->
+          <div class="timer-controls">
+            <button type="button" id="btn-start-pause" class="btn btn-primary btn-lg" disabled>
+              <svg class="btn-icon" id="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <svg class="btn-icon" id="icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" hidden>
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+              <span id="btn-start-pause-label">Старт</span>
+            </button>
+
+            <button type="button" id="btn-next" class="btn btn-secondary btn-lg" disabled>
+              <span id="btn-next-label">Наступний</span>
+              <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" id="btn-reset" class="btn btn-ghost btn-lg" disabled title="Скинути таймер і стендап">
+              <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+              <span>Скинути</span>
+            </button>
+          </div>
+
+          <!-- Next up & total standup elapsed strip -->
+          <div class="session-footer" id="session-footer">
+            <div class="session-stat">
+              <span class="session-stat-label">Загальний час</span>
+              <span class="session-stat-value" id="total-elapsed">00:00</span>
+            </div>
+            <div class="session-divider" aria-hidden="true"></div>
+            <div class="session-stat">
+              <span class="session-stat-label">Далі говорить</span>
+              <span class="session-stat-value" id="next-speaker-name">—</span>
+            </div>
+          </div>
+
+          <!-- Parking Lot (for offline topics during standup) -->
+          <div class="parking-lot" id="parking-lot">
+            <div class="parking-lot-header">
+              <span class="parking-lot-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                Парковка тем (в офлайн)
+              </span>
+              <span class="badge-count" id="parking-count">0</span>
+            </div>
+            <form class="parking-form" id="parking-form" novalidate>
+              <label for="parking-input" class="sr-only">Додати тему для обговорення після стендапу</label>
+              <input
+                type="text"
+                id="parking-input"
+                class="input input-sm"
+                placeholder="Додати тему в офлайн..."
+                maxlength="120"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn btn-secondary btn-sm">Запаркувати</button>
+            </form>
+            <ul class="parking-list" id="parking-list" aria-label="Запарковані теми"></ul>
+          </div>
+        </div>
+
+        <!-- Summary Card (shown when standup finishes) -->
+        <div class="card summary-card" id="summary-card" hidden aria-live="polite">
+          <div class="summary-header">
+            <div class="summary-badge" id="summary-badge">Стендап завершено</div>
+            <h2 class="summary-title" id="summary-title">Чудовий темп! Усі вклалися в ліміт</h2>
+            <p class="summary-subtitle" id="summary-subtitle">Ось статистика сьогоднішнього дейлі по кожному учаснику.</p>
+          </div>
+
+          <div class="summary-kpis">
+            <div class="kpi-box">
+              <span class="kpi-label">Загальний час</span>
+              <strong class="kpi-value" id="kpi-total-time">00:00</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Вклалися в ліміт</span>
+              <strong class="kpi-value" id="kpi-on-time">0 / 0</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Середній виступ</span>
+              <strong class="kpi-value" id="kpi-avg-time">00:00</strong>
+            </div>
+          </div>
+
+          <div class="summary-section">
+            <h3 class="summary-section-title">Хто скільки говорив</h3>
+            <ul class="summary-list" id="summary-list"></ul>
+          </div>
+
+          <div class="summary-section" id="summary-parking-section" hidden>
+            <h3 class="summary-section-title">Теми в офлайн (парковка)</h3>
+            <ul class="summary-parking-list" id="summary-parking-list"></ul>
+          </div>
+
+          <div class="summary-actions">
+            <button type="button" id="btn-new-standup" class="btn btn-primary btn-lg">
+              Новий стендап
+            </button>
+            <button type="button" id="btn-copy-summary" class="btn btn-secondary btn-lg">
+              <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Скопіювати підсумок</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Column: Team Queue & Management -->
+      <aside class="team-column" aria-label="Учасники команди">
+        <div class="card team-card">
+          <div class="team-header">
+            <div class="team-heading">
+              <h2 class="card-title">Команда</h2>
+              <span class="badge-count" id="team-count" aria-label="Кількість учасників">0</span>
+            </div>
+
+            <button
+              type="button"
+              id="btn-shuffle"
+              class="btn btn-secondary btn-sm"
+              disabled
+              title="Випадково перемішати порядок виступів"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Перемішати</span>
+            </button>
+          </div>
+
+          <!-- Add member form -->
+          <form class="add-member-form" id="add-member-form" novalidate>
+            <div class="input-row">
+              <label for="member-name-input" class="sr-only">Ім'я учасника команди</label>
+              <input
+                type="text"
+                id="member-name-input"
+                class="input"
+                placeholder="Ім'я учасника..."
+                maxlength="40"
+                autocomplete="off"
+                aria-describedby="member-form-error"
+              />
+              <button type="submit" class="btn btn-primary" id="btn-add-member">
+                Додати
+              </button>
+            </div>
+            <p class="form-error" id="member-form-error" role="alert" hidden></p>
+          </form>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="team-empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <h3 class="empty-title">Список команди порожній</h3>
+            <p class="empty-desc">Додайте учасників вище — список автоматично збережеться у браузері.</p>
+            <button type="button" id="btn-load-demo" class="btn btn-ghost btn-sm">
+              Заповнити приклад команди
+            </button>
+          </div>
+
+          <!-- Team List -->
+          <ul class="team-list" id="team-list" aria-label="Черга виступів"></ul>
+
+          <!-- Team Footer -->
+          <div class="team-footer" id="team-footer" hidden>
+            <span class="team-footer-note">Дані зберігаються локально в браузері</span>
+            <button type="button" id="btn-clear-team" class="link-danger">Очистити список</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Keyboard shortcuts hint (desktop only) -->
+    <footer class="app-footer">
+      <div class="shortcuts-hint" aria-label="Гарячі клавіші">
+        <span><kbd>Пробіл</kbd> Старт / Пауза</span>
+        <span><kbd>→</kbd> Наступний</span>
+        <span><kbd>R</kbd> Скинути</span>
+      </div>
+      <p class="footer-note">Працює повністю в браузері · Без серверів і реєстрації</p>
+    </footer>
+  </div>
+
+  <!-- Toast feedback container -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
